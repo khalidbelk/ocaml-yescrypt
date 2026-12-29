@@ -5,7 +5,7 @@
   yescrypt_bindgen
  )
 
- (libraries ctypes ctypes.stubs ctypes-foreign
+ (libraries ctypes ctypes.stubs
   yescrypt_bindings
  )
 )
