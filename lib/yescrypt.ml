@@ -23,6 +23,12 @@ let crypto_scrypt_bytes
     ~(p : int)
     ~(buf_len : int)
   : bytes =
+
+  if not (Internal.validate ~n ~r ~p) then
+    raise (Crypto_scrypt_error "invalid parameters");
+  if buf_len < 1 then
+    raise (Crypto_scrypt_error "buf_len must be at least 1");
+
   let passwd_arr = Internal.string_to_uint8_carray passwd in
   let salt_arr = Internal.string_to_uint8_carray salt in
   let buf_arr = CArray.make uint8_t buf_len in
@@ -72,6 +78,10 @@ let yescrypt_encode_params
     ~(p : int)
     ~(salt : string)
     : string =
+
+  if not (Internal.validate ~n ~r ~p) then
+      raise (Yescrypt_error "invalid parameters");
+
   let params = make T.yescrypt_params_t in
   setf params T.flags (Unsigned.UInt32.of_int Yescrypt_flags.defaults);
   setf params T.n (Unsigned.UInt64.of_int n);

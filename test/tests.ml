@@ -17,7 +17,7 @@ let test_yescrypt _ =
 
 let test_yescrypt_2 _ =
   let expected = "$y$j4D.4$n/$2yTMuh1vMkRH9VRE9jx1RsGVJgUe3Q7/9cFXC8cXaH7" in
-  let derived_key = Y.yescrypt ~passwd:"p" ~salt:"s" ~n:182 ~r:16 ~p:8
+  let derived_key = Y.yescrypt ~passwd:"p" ~salt:"s" ~n:128 ~r:16 ~p:8
   in
     assert_equal ~printer:(fun s -> Printf.sprintf "%s\n" s) expected derived_key
 
@@ -38,6 +38,36 @@ let test_yescrypt_password_lengths _ =
 let test_yescrypt_embedded_nul _ =
   let hash passwd = Y.yescrypt ~passwd ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
   assert_bool "password must not be truncated at NUL char" (hash "ab\000cd" <> hash "ab")
+
+let assert_rejected ?(n = 16) ?(r = 1) ?(p = 1) () =
+  assert_raises (Y.Yescrypt_error "invalid parameters") (fun () ->
+    Y.yescrypt ~passwd:"p" ~salt:"s" ~n ~r ~p);
+  assert_raises (Y.Crypto_scrypt_error "invalid parameters") (fun () ->
+    Y.crypto_scrypt ~passwd:"p" ~salt:"s" ~n ~r ~p ~buf_len:64)
+
+let test_invalid_n _ =
+  assert_rejected ~n:(-1) ();
+  assert_rejected ~n:0 ();
+  assert_rejected ~n:182 ()
+
+let test_invalid_r _ =
+  assert_rejected ~r:0 ();
+  assert_rejected ~r:(1 lsl 30) ()
+
+let test_invalid_p _ =
+  assert_rejected ~p:0 ();
+  assert_rejected ~p:(1 lsl 30) ()
+
+(* Each is ok alone, but r * p = 2^30 *)
+let test_invalid_r_times_p _ =
+  assert_rejected ~r:(1 lsl 15) ~p:(1 lsl 15) ()
+
+let test_invalid_buf_len _ =
+  let cases = [ -1; 0 ] in
+  List.iter (fun c ->
+      assert_raises (Y.Crypto_scrypt_error "buf_len must be at least 1") (fun () ->
+        Y.crypto_scrypt ~passwd:"p" ~salt:"s" ~n:16 ~r:1 ~p:1 ~buf_len:c);
+  ) cases
 
 (* Tests from the official rfc 7914 scrypt tests vectors  *)
 (* https://www.rfc-editor.org/rfc/rfc7914.html#page-13 *)
@@ -95,6 +125,11 @@ let test_suite =
     "Yescrypt - Test 2" >:: test_yescrypt_2;
     "Yescrypt - Password lengths" >:: test_yescrypt_password_lengths;
     "Yescrypt - Embedded NUL" >:: test_yescrypt_embedded_nul;
+    "Invalid n" >:: test_invalid_n;
+    "Invalid r" >:: test_invalid_r;
+    "Invalid p" >:: test_invalid_p;
+    "Invalid r * p" >:: test_invalid_r_times_p;
+    "Invalid buf_len" >:: test_invalid_buf_len;
     "Scrypt - Test 1" >:: test_scrypt;
     "Scrypt - Test 2" >:: test_scrypt_2;
     "Scrypt (bytes) - Test 1" >:: test_scrypt_bytes;
