@@ -37,14 +37,21 @@ opam:
 	@echo "${GREEN}Generating${RESET} $(OPAM_FILE)..."
 	@dune build ${OPAM_FILE}
 
+deps: opam
+	@echo "${GREEN}Installing dependencies...${RESET}"
+	opam install . --deps-only --with-test
+
+format:
+	@dune fmt
+
 clean:
 	@echo "Cleaning..."
 	@dune clean
 
 fclean: clean
-	@echo "${GREEN}Removing${RESET} $(NAME)..."
-	@rm -f $(NAME)
+	@echo "${GREEN}Removing${RESET} ${EXEC}..."
+	@rm -f $(EXEC)
 
 re: fclean all
 
-.PHONY: all clean test
+.PHONY: all doc test exec-test opam deps format clean fcleam re
