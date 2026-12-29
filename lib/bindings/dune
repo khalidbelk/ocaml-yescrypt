@@ -4,5 +4,5 @@
  (name yescrypt_bindings)
  (package ocaml-yescrypt)
  (modules yescrypt_types yescrypt_bindings)
- (libraries ctypes ctypes.stubs ctypes-foreign)
+ (libraries ctypes ctypes.stubs)
 )

@@ -12,7 +12,7 @@ exception Yescrypt_error of string
     This is the main function for password hashing with yescrypt.
     Uses recommended default flags (YESCRYPT_RW with optimal settings).
 
-    {b Note:} This function is NOT thread-safe due to the underlying C implementation.
+    {b Note:} This function can be called from several domains at the same time.
 
     {b Parameters:}
     {ul

@@ -26,8 +26,6 @@ Or pin directly from source:
 opam pin add -y git+https://github.com/khalidbelk/ocaml-yescrypt.git
 ```
 
-> Note: this package needs the **libffi-dev** and **pkg-config** system dependencies. The names of those libraries may vary between distros / on MacOS.
-
 ## Example
 
 Here's a quick example of how to use Yescrypt:

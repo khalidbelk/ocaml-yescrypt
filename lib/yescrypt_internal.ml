@@ -23,3 +23,10 @@ let uint8_carray_to_bytes (arr : Unsigned.uint8 CArray.t) : bytes =
     Bytes.set b i (Char.chr (Unsigned.UInt8.to_int (CArray.get arr i)))
   done;
   b
+
+let validate ~n ~r ~p : bool =
+  let r_in_limit () = r <= ((1 lsl 30) - 1) / p in
+  let n_power_of_two = n land (n - 1) = 0 in
+  n > 1 && n_power_of_two
+  && r >= 1 && p >= 1
+  && r_in_limit ()

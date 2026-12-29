@@ -17,9 +17,82 @@ let test_yescrypt _ =
 
 let test_yescrypt_2 _ =
   let expected = "$y$j4D.4$n/$2yTMuh1vMkRH9VRE9jx1RsGVJgUe3Q7/9cFXC8cXaH7" in
-  let derived_key = Y.yescrypt ~passwd:"p" ~salt:"s" ~n:182 ~r:16 ~p:8
+  let derived_key = Y.yescrypt ~passwd:"p" ~salt:"s" ~n:128 ~r:16 ~p:8
   in
     assert_equal ~printer:(fun s -> Printf.sprintf "%s\n" s) expected derived_key
+
+(* Lengths that exactly fill malloc chunks (16 and 64 on macOS, 24 on glibc),
+    where missing NUL terminator used to make C read past the password. *)
+let test_yescrypt_password_lengths _ =
+  List.iter (fun (len, expected) ->
+    let hash _ = Y.yescrypt ~passwd:(String.make len 'a') ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
+    (* repeating because the bug is random, depends on leftover memory *)
+    List.init 20 hash
+      |> List.iter (assert_equal ~msg:(Printf.sprintf "length %d" len) ~printer:Fun.id expected)
+  ) [
+    16, "$y$j1.$C3qEg/$xyc0Kx6a1YkW5ZxsXsB0bSLsMd3a3/ex1LEkOUXcC46";
+    24, "$y$j1.$C3qEg/$SZI157HHZReC8NM5CWxut6OXVQLljV1F8aipGqs9aN8";
+    64, "$y$j1.$C3qEg/$1DYyFrr.7LqV4hbR7yUYoZaZde/ya0yBOTUniPm50O/";
+  ]
+
+let test_yescrypt_embedded_nul _ =
+  let hash passwd = Y.yescrypt ~passwd ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
+  assert_bool "password must not be truncated at NUL char" (hash "ab\000cd" <> hash "ab")
+
+(* 2 domains calculating their own hashes with different salts *)
+let test_yescrypt_two_domains _ =
+  let salt_1 = "salt-one" and salt_2 = "salt-two" in
+  let hash salt = Y.yescrypt ~passwd:"password" ~salt ~n:16 ~r:1 ~p:1 in
+  let hash_many salt = Domain.spawn (fun () -> List.init 2000 (fun _ -> hash salt)) in
+  let compare_results expected domain =
+     let domain_results = (Domain.join domain) in
+      List.iter (assert_equal ~printer:Fun.id expected) domain_results in
+  let expected_1 = hash salt_1 and expected_2 = hash salt_2 in
+  let d_one = hash_many salt_1 in
+  let d_two = hash_many salt_2 in
+  compare_results expected_1 d_one;
+  compare_results expected_2 d_two
+
+(* All domains hashing simultaneously must get the right results *)
+let test_yescrypt_many_domains _ =
+  let hash len =
+    let passwd = String.make len 'a' and salt = Printf.sprintf "salt-%d" len in
+    Y.yescrypt ~passwd ~salt ~n:16 ~r:1 ~p:1 in
+  let hash_all () = List.init 81 hash in
+  let expected = hash_all () in
+  let domains = List.init 4 (fun _ -> Domain.spawn hash_all) in
+  let results = List.map Domain.join domains in
+  List.iter (assert_equal ~printer:(String.concat "\n") expected) results
+
+let assert_rejected ?(n = 16) ?(r = 1) ?(p = 1) () =
+  assert_raises (Y.Yescrypt_error "invalid parameters") (fun () ->
+    Y.yescrypt ~passwd:"p" ~salt:"s" ~n ~r ~p);
+  assert_raises (Y.Crypto_scrypt_error "invalid parameters") (fun () ->
+    Y.crypto_scrypt ~passwd:"p" ~salt:"s" ~n ~r ~p ~buf_len:64)
+
+let test_invalid_n _ =
+  assert_rejected ~n:(-1) ();
+  assert_rejected ~n:0 ();
+  assert_rejected ~n:182 ()
+
+let test_invalid_r _ =
+  assert_rejected ~r:0 ();
+  assert_rejected ~r:(1 lsl 30) ()
+
+let test_invalid_p _ =
+  assert_rejected ~p:0 ();
+  assert_rejected ~p:(1 lsl 30) ()
+
+(* Each is ok alone, but r * p = 2^30 *)
+let test_invalid_r_times_p _ =
+  assert_rejected ~r:(1 lsl 15) ~p:(1 lsl 15) ()
+
+let test_invalid_buf_len _ =
+  let cases = [ -1; 0 ] in
+  List.iter (fun c ->
+      assert_raises (Y.Crypto_scrypt_error "buf_len must be at least 1") (fun () ->
+        Y.crypto_scrypt ~passwd:"p" ~salt:"s" ~n:16 ~r:1 ~p:1 ~buf_len:c);
+  ) cases
 
 (* Tests from the official rfc 7914 scrypt tests vectors  *)
 (* https://www.rfc-editor.org/rfc/rfc7914.html#page-13 *)
@@ -75,6 +148,15 @@ let test_suite =
   "ocaml-yescrypt tests" >::: [
     "Yescrypt - Test 1" >:: test_yescrypt;
     "Yescrypt - Test 2" >:: test_yescrypt_2;
+    "Yescrypt - Password lengths" >:: test_yescrypt_password_lengths;
+    "Yescrypt - Embedded NUL" >:: test_yescrypt_embedded_nul;
+    "Yescrypt - Two domains" >:: test_yescrypt_two_domains;
+    "Yescrypt - Many domains" >:: test_yescrypt_many_domains;
+    "Invalid n" >:: test_invalid_n;
+    "Invalid r" >:: test_invalid_r;
+    "Invalid p" >:: test_invalid_p;
+    "Invalid r * p" >:: test_invalid_r_times_p;
+    "Invalid buf_len" >:: test_invalid_buf_len;
     "Scrypt - Test 1" >:: test_scrypt;
     "Scrypt - Test 2" >:: test_scrypt_2;
     "Scrypt (bytes) - Test 1" >:: test_scrypt_bytes;
