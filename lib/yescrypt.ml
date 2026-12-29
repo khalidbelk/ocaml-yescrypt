@@ -92,10 +92,15 @@ let yescrypt_encode_params
   setf params T.nrom (Unsigned.UInt64.of_int 0);
 
   let salt_arr = Internal.string_to_uint8_carray salt in
-  let result_ptr = F.yescrypt_encode_params
+  (* as in yescrypt-common.c 's PREFIX_LEN macro + 1 NUL *)
+  let buf_len = 96 in
+  let buf_arr = CArray.make uint8_t buf_len in
+  let result_ptr = F.yescrypt_encode_params_r
     (addr params)
     (CArray.start salt_arr)
     (Unsigned.Size_t.of_int (String.length salt))
+    (CArray.start buf_arr)
+    (Unsigned.Size_t.of_int buf_len)
   in
   if is_null result_ptr then
     raise (Yescrypt_error "yescrypt_encode_params failed")
@@ -107,7 +112,8 @@ let yescrypt_encode_params
       else
         read_string (ptr +@ 1) (acc ^ String.make 1 (Char.chr (Unsigned.UInt8.to_int c)))
     in
-    read_string result_ptr ""
+    (* reading via [buf_arr] to keep the buffer alive, as in [yescrypt_raw] *)
+    read_string (CArray.start buf_arr) ""
 
 let yescrypt_raw ~(passwd : string) ~(setting : string) : string =
   let passwd_arr = Internal.string_to_uint8_carray passwd in

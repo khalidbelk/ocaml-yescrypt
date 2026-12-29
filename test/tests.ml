@@ -39,6 +39,31 @@ let test_yescrypt_embedded_nul _ =
   let hash passwd = Y.yescrypt ~passwd ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
   assert_bool "password must not be truncated at NUL char" (hash "ab\000cd" <> hash "ab")
 
+(* 2 domains calculating their own hashes with different salts *)
+let test_yescrypt_two_domains _ =
+  let salt_1 = "salt-one" and salt_2 = "salt-two" in
+  let hash salt = Y.yescrypt ~passwd:"password" ~salt ~n:16 ~r:1 ~p:1 in
+  let hash_many salt = Domain.spawn (fun () -> List.init 2000 (fun _ -> hash salt)) in
+  let compare_results expected domain =
+     let domain_results = (Domain.join domain) in
+      List.iter (assert_equal ~printer:Fun.id expected) domain_results in
+  let expected_1 = hash salt_1 and expected_2 = hash salt_2 in
+  let d_one = hash_many salt_1 in
+  let d_two = hash_many salt_2 in
+  compare_results expected_1 d_one;
+  compare_results expected_2 d_two
+
+(* All domains hashing simultaneously must get the right results *)
+let test_yescrypt_many_domains _ =
+  let hash len =
+    let passwd = String.make len 'a' and salt = Printf.sprintf "salt-%d" len in
+    Y.yescrypt ~passwd ~salt ~n:16 ~r:1 ~p:1 in
+  let hash_all () = List.init 81 hash in
+  let expected = hash_all () in
+  let domains = List.init 4 (fun _ -> Domain.spawn hash_all) in
+  let results = List.map Domain.join domains in
+  List.iter (assert_equal ~printer:(String.concat "\n") expected) results
+
 let assert_rejected ?(n = 16) ?(r = 1) ?(p = 1) () =
   assert_raises (Y.Yescrypt_error "invalid parameters") (fun () ->
     Y.yescrypt ~passwd:"p" ~salt:"s" ~n ~r ~p);
@@ -125,6 +150,8 @@ let test_suite =
     "Yescrypt - Test 2" >:: test_yescrypt_2;
     "Yescrypt - Password lengths" >:: test_yescrypt_password_lengths;
     "Yescrypt - Embedded NUL" >:: test_yescrypt_embedded_nul;
+    "Yescrypt - Two domains" >:: test_yescrypt_two_domains;
+    "Yescrypt - Many domains" >:: test_yescrypt_many_domains;
     "Invalid n" >:: test_invalid_n;
     "Invalid r" >:: test_invalid_r;
     "Invalid p" >:: test_invalid_p;
