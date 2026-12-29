@@ -1,5 +1,6 @@
 (lang dune 3.16)
-(name ocaml-yescrypt)
+(name yescrypt)
+
 (version 0.1.2)
 
 (generate_opam_files true)
@@ -16,7 +17,8 @@
 (documentation https://khalidbelk.github.io/ocaml-yescrypt/index.html)
 
 (package
- (name ocaml-yescrypt)
+ (conflicts (ocaml-yescrypt (<> transition))) ; renamed to 'yescrypt' !
+ (name yescrypt)
  (synopsis "OCaml bindings for the Yescrypt KDF")
  (description "OCaml bindings for the Yescrypt password hashing / key derivation function.")
  (depends

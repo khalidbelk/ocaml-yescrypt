@@ -1,4 +1,4 @@
-# ocaml-yescrypt
+# yescrypt
 
 ## What is Yescrypt?
 
@@ -10,14 +10,14 @@ This library provides a relatively abstract and easy-to-use API for integrating 
 
 ## Documentation
 
-You can find the [API documentation here](https://khalidbelk.github.io/ocaml-yescrypt/ocaml-yescrypt/index.html).
+You can find the [API documentation here](https://khalidbelk.github.io/ocaml-yescrypt/yescrypt/index.html).
 
 ## Installation
 
-Install **ocaml-yescrypt** via opam:
+Install **yescrypt** via opam:
 
 ```
-opam install ocaml-yescrypt
+opam install yescrypt
 ```
 
 Or pin directly from source:

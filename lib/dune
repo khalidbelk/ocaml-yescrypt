@@ -2,7 +2,7 @@
 
 (library
  (name yescrypt)
- (public_name ocaml-yescrypt)
+ (public_name yescrypt)
  (libraries ctypes ctypes.stubs yescrypt_bindings)
  (modules
    yescrypt
