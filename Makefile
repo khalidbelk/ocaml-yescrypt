@@ -9,7 +9,7 @@ RESET=\033[0m
 
 EXEC = a.out
 
-LIB_NAME=ocaml-yescrypt
+LIB_NAME=yescrypt
 
 OPAM_FILE=${LIB_NAME}.opam
 

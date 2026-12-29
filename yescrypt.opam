@@ -26,6 +26,9 @@ depends: [
   "ounit2" {with-test}
   "odoc" {with-doc}
 ]
+conflicts: [
+  "ocaml-yescrypt" {!= "transition"}
+]
 build: [
   ["dune" "subst"] {dev}
   [
