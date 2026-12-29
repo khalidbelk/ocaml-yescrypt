@@ -102,11 +102,25 @@ let yescrypt_encode_params
 let yescrypt_raw ~(passwd : string) ~(setting : string) : string =
   let passwd_arr = Internal.string_to_uint8_carray passwd in
   let setting_arr = Internal.string_to_uint8_carray (setting ^ "\x00") in
+  (* setting + '$' + 43-char encoded hash + NUL *)
+  let buf_len = String.length setting + 1 + 43 + 1 in
+  let buf_arr = CArray.make uint8_t buf_len in
+  let local = make T.yescrypt_local_t in
+  if F.yescrypt_init_local (addr local) <> 0 then
+    raise (Yescrypt_error "yescrypt_init_local failed");
 
-  let result_ptr = F.yescrypt
+  let result_ptr = F.yescrypt_r
+    (from_voidp T.yescrypt_shared_t null)
+    (addr local)
     (CArray.start passwd_arr)
+    (Unsigned.Size_t.of_int (String.length passwd))
     (CArray.start setting_arr)
+    (from_voidp T.yescrypt_binary_t null)
+    (CArray.start buf_arr)
+    (Unsigned.Size_t.of_int buf_len)
   in
+  if F.yescrypt_free_local (addr local) <> 0 then
+    raise (Yescrypt_error "yescrypt_free_local failed");
   if is_null result_ptr then
     raise (Yescrypt_error "yescrypt failed")
   else
@@ -117,7 +131,9 @@ let yescrypt_raw ~(passwd : string) ~(setting : string) : string =
       else
         read_string (ptr +@ 1) (acc ^ String.make 1 (Char.chr (Unsigned.UInt8.to_int c)))
     in
-    read_string result_ptr ""
+    (* reading via [buf_arr] instead of [result_ptr], since only
+      [buf_arr] keeps the buffer alive *)
+    read_string (CArray.start buf_arr) ""
 
 let yescrypt
     ~(passwd : string)

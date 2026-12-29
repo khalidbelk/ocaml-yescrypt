@@ -21,6 +21,24 @@ let test_yescrypt_2 _ =
   in
     assert_equal ~printer:(fun s -> Printf.sprintf "%s\n" s) expected derived_key
 
+(* Lengths that exactly fill malloc chunks (16 and 64 on macOS, 24 on glibc),
+    where missing NUL terminator used to make C read past the password. *)
+let test_yescrypt_password_lengths _ =
+  List.iter (fun (len, expected) ->
+    let hash _ = Y.yescrypt ~passwd:(String.make len 'a') ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
+    (* repeating because the bug is random, depends on leftover memory *)
+    List.init 20 hash
+      |> List.iter (assert_equal ~msg:(Printf.sprintf "length %d" len) ~printer:Fun.id expected)
+  ) [
+    16, "$y$j1.$C3qEg/$xyc0Kx6a1YkW5ZxsXsB0bSLsMd3a3/ex1LEkOUXcC46";
+    24, "$y$j1.$C3qEg/$SZI157HHZReC8NM5CWxut6OXVQLljV1F8aipGqs9aN8";
+    64, "$y$j1.$C3qEg/$1DYyFrr.7LqV4hbR7yUYoZaZde/ya0yBOTUniPm50O/";
+  ]
+
+let test_yescrypt_embedded_nul _ =
+  let hash passwd = Y.yescrypt ~passwd ~salt:"NaCl" ~n:16 ~r:1 ~p:1 in
+  assert_bool "password must not be truncated at NUL char" (hash "ab\000cd" <> hash "ab")
+
 (* Tests from the official rfc 7914 scrypt tests vectors  *)
 (* https://www.rfc-editor.org/rfc/rfc7914.html#page-13 *)
 let test_scrypt_bytes _ =
@@ -75,6 +93,8 @@ let test_suite =
   "ocaml-yescrypt tests" >::: [
     "Yescrypt - Test 1" >:: test_yescrypt;
     "Yescrypt - Test 2" >:: test_yescrypt_2;
+    "Yescrypt - Password lengths" >:: test_yescrypt_password_lengths;
+    "Yescrypt - Embedded NUL" >:: test_yescrypt_embedded_nul;
     "Scrypt - Test 1" >:: test_scrypt;
     "Scrypt - Test 2" >:: test_scrypt_2;
     "Scrypt (bytes) - Test 1" >:: test_scrypt_bytes;
