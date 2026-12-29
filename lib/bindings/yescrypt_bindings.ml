@@ -27,22 +27,22 @@ module Functions (F: Cstubs.FOREIGN) = struct
 
   let yescrypt_init_shared =
     F.foreign "yescrypt_init_shared" (
-      ptr Types.yescrypt_shared_t         (*  shared   *)
-      @-> ptr uint8_t                     (*  seed     *)
-      @-> size_t                          (*  seedlen  *)
-      @-> ptr Types.yescrypt_params_t     (*  params   *)
+      ptr Types.yescrypt_shared_t       (*  shared   *)
+      @-> ptr uint8_t                   (*  seed     *)
+      @-> size_t                        (*  seedlen  *)
+      @-> ptr Types.yescrypt_params_t   (*  params   *)
       @-> returning int
     )
 
   let yescrypt_digest_shared =
     F.foreign "yescrypt_digest_shared" (
-      ptr Types.yescrypt_shared_t         (*  shared  *)
+      ptr Types.yescrypt_shared_t       (*  shared  *)
       @-> returning (ptr Types.yescrypt_binary_t)
     )
 
   let yescrypt_free_shared =
     F.foreign "yescrypt_free_shared" (
-      ptr Types.yescrypt_shared_t        (* shared  *)
+      ptr Types.yescrypt_shared_t       (* shared  *)
       @-> returning int
     )
 
@@ -76,25 +76,25 @@ module Functions (F: Cstubs.FOREIGN) = struct
     F.foreign "yescrypt_r" (
       ptr Types.yescrypt_shared_t       (*  shared    *)
       @-> ptr Types.yescrypt_local_t    (*  local     *)
-      @-> ptr uint8_t               (*  passwd    *)
-      @-> size_t                    (*  passwdlen *)
-      @-> ptr uint8_t               (*  setting   *)
+      @-> ptr uint8_t                   (*  passwd    *)
+      @-> size_t                        (*  passwdlen *)
+      @-> ptr uint8_t                   (*  setting   *)
       @-> ptr Types.yescrypt_binary_t   (*  key       *)
-      @-> ptr uint8_t               (*  buf       *)
-      @-> size_t                    (*  buflen    *)
+      @-> ptr uint8_t                   (*  buf       *)
+      @-> size_t                        (*  buflen    *)
       @-> returning (ptr uint8_t)
     )
 
   let yescrypt =
     F.foreign "yescrypt" (
-      ptr uint8_t                   (*  passwd  *)
-      @-> ptr uint8_t               (*  setting *)
+      ptr uint8_t                       (*  passwd  *)
+      @-> ptr uint8_t                   (*  setting *)
       @-> returning (ptr uint8_t)
     )
 
   let yescrypt_reencrypt =
     F.foreign "yescrypt_reencrypt" (
-      ptr uint8_t                   (*  hash      *)
+      ptr uint8_t                       (*  hash      *)
       @-> ptr Types.yescrypt_binary_t   (*  from_key  *)
       @-> ptr Types.yescrypt_binary_t   (*  to_key    *)
       @-> returning (ptr uint8_t)
@@ -103,18 +103,18 @@ module Functions (F: Cstubs.FOREIGN) = struct
   let yescrypt_encode_params_r =
     F.foreign "yescrypt_encode_params_r" (
       ptr Types.yescrypt_params_t       (*  params  *)
-      @-> ptr uint8_t               (*  src     *)
-      @-> size_t                    (*  srclen  *)
-      @-> ptr uint8_t               (*  buf     *)
-      @-> size_t                    (*  buflen  *)
+      @-> ptr uint8_t                   (*  src     *)
+      @-> size_t                        (*  srclen  *)
+      @-> ptr uint8_t                   (*  buf     *)
+      @-> size_t                        (*  buflen  *)
       @-> returning (ptr uint8_t)
     )
 
   let yescrypt_encode_params =
     F.foreign "yescrypt_encode_params" (
       ptr Types.yescrypt_params_t       (*  params  *)
-      @-> ptr uint8_t               (*  src     *)
-      @-> size_t                    (*  srclen  *)
+      @-> ptr uint8_t                   (*  src     *)
+      @-> size_t                        (*  srclen  *)
       @-> returning (ptr uint8_t)
     )
 
