@@ -1,4 +1,4 @@
-(lang dune 3.16)
+(lang dune 3.18)
 (name yescrypt)
 
 (version 0.1.2)
@@ -17,13 +17,13 @@
 (documentation https://khalidbelk.github.io/ocaml-yescrypt/index.html)
 
 (package
+ (maintenance_intent "(latest)")
  (conflicts (ocaml-yescrypt (<> transition))) ; renamed to 'yescrypt' !
  (name yescrypt)
  (synopsis "OCaml bindings for the Yescrypt KDF")
  (description "OCaml bindings for the Yescrypt password hashing / key derivation function.")
  (depends
   (ocaml (>= "5.0"))
-  (dune (>= "3.16"))
   (ctypes (>= "0.20"))
   (ounit2 :with-test)
  )
