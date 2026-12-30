@@ -42,11 +42,12 @@ let () =
 Result: $y$j25..$cZ4RZB4Oe3aSu/$wE7WgfjiSoHWc95Ob0Z7SdhW9Ygqx3RtqKp8ngTKkL4
 ```
 
-
-## License
+## Credits
 
 The C implementations used in this library are based on the work of Colin Percival (scrypt) and Alexander Peslyak (yescrypt).
 
 Additional credit goes to Jeremy Yallop for the Ctypes library used to generate the bindings.
+
+## License
 
 This project is licensed under the **Apache 2.0** License - see the [LICENSE](LICENSE) file for details.
